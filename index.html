@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>貓貓塔羅日記</title>
+    
+    <link rel="icon" type="image/x-icon" href="./images/marie-icon.png"> 
+    <link rel="icon" type="image/png" href="./images/marie-icon.png"> 
+    <link rel="apple-touch-icon" href="./images/marie-icon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./images/marie-icon.png">
+
+    <style>
+        :root{
+            --pink-1: #ffd2e8;
+            --pink-2: #ff93c2;
+            --accent: #ff6fa3;
+            --muted: #6b5868;
+            --card-w: 120px; 
+            --card-h: 192px;
+            /* 背景圖 URL */
+            --bg-url: url('https://images.unsplash.com/photo-1602615576820-ea14cf3e476a?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D');
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', 'Helvetica Neue', Arial;
+            color: #4a2f3f;
+            min-height: 100vh;
+            padding: 20px 0; 
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: var(--bg-url);
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            opacity: 0.8; 
+            z-index: -1;
+        }
+        
+        .container {
+            padding: 16px;
+            max-width: 800px;
+            margin: auto;
+            background: rgba(255, 255, 255, 0.8); 
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+        
+        h1 {
+            text-align: center;
+            color: var(--accent);
+            font-size: 2em;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.5); 
+        }
+        
+        p.lead {
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+        .cards {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 24px;
+        }
+        .card {
+            width: var(--card-w);
+            height: var(--card-h);
+            perspective: 800px;
+            cursor: pointer;
+            transition: opacity 0.3s ease, transform 0.3s ease; 
+        }
+        .card:hover:not(.is-locked) {
+            transform: translateY(-5px);
+        }
+        
+        /* *** 修正淡化效果 CSS 規則 (提高選擇器權重) *** */
+        .cards.card-slot-locked .card:not(.is-flipped) {
+            opacity: 0.5 !important; /* 使用 !important 確保覆蓋可能的內聯樣式 */
+            cursor: default;
+            pointer-events: none; /* 確保不能再點擊 */
+        }
+        .cards.card-slot-locked .card.is-flipped {
+            /* 確保被翻開的牌保持完全不透明 */
+            opacity: 1 !important; 
+        }
+        /* *************************************** */
+
+        .card-inner {
+            width: 100%; height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+        .card.is-flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%; height: 100%;
+            border-radius: 8px;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .card-back {
+            background-color: #f0f0f0; 
+            background-image: url('images/CardBacks_MarieCat.jpg'); 
+            background-size: cover;
+            background-position: center;
+            font-size: 0; 
+        }
+
+        .card-front {
+            transform: rotateY(180deg);
+            background: #fff;
+            overflow: hidden;
+        }
+        .card-front img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            border-radius: 8px;
+            transition: transform 0.6s ease; 
+        }
+        .card.is-reversed .card-front img {
+            transform: rotate(180deg);
+        }
+
+        .viewer {
+            margin-top: 24px;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+        .viewer .big {
+            width: 200px;
+            flex-shrink: 0; 
+        }
+        .viewer .big img {
+            width: 100%;
+            display: block;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transition: transform 0.6s ease; 
+        }
+        .viewer .big img.is-reversed {
+            transform: rotate(180deg);
+        }
+
+        .info {
+            flex: 1;
+        }
+        .info h2 {
+            margin: 0 0 8px;
+            color: var(--pink-2);
+            font-size: 1.5em;
+        }
+        .info p {
+            margin: 4px 0;
+            line-height: 1.6; 
+            text-align: justify;
+        }
+        .info .section {
+            margin-top: 12px;
+            padding: 10px;
+            border: 1px solid rgba(200,150,170,0.4);
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.7); 
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        .info .section strong {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 1.2em;
+            color: var(--accent);
+            border-bottom: 2px solid var(--pink-1);
+            padding-bottom: 3px;
+        }
+        .advice-list {
+            list-style: none;
+            padding: 0;
+            margin: 8px 0 0 0;
+        }
+        .advice-list li {
+            margin-bottom: 4px;
+            line-height: 1.5;
+        }
+        .advice-list .star {
+            color: gold; 
+            margin-right: 5px;
+        }
+
+        .button-container {
+            text-align: center; 
+            margin-top: 30px;
+        }
+        
+        button {
+            padding: 12px 20px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: bold;
+            letter-spacing: 1px;
+            transition: background 0.2s, transform 0.1s;
+        }
+        button:hover {
+            background: #e65c92;
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+
+        /* RWD 調整 */
+        @media (max-width: 600px) {
+            .container {
+                padding: 10px;
+            }
+            .viewer {
+                flex-direction: column;
+                align-items: center;
+            }
+            .viewer .big {
+                width: 100%;
+                max-width: 250px;
+                margin-bottom: 10px;
+            }
+            .cards {
+                gap: 10px;
+            }
+            :root {
+                --card-w: 100px;
+                --card-h: 160px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>&#x1F380; 貓貓塔羅日記 &#x1F380;</h1>
+        <p class="lead">請抽取今日塔羅</p>
+
+        <div class="cards" id="cardSlot">
+            <div class="card" data-draw><div class="card-inner"><div class="card-face card-back"></div><div class="card-face card-front"></div></div></div>
+            <div class="card" data-draw><div class="card-inner"><div class="card-face card-back"></div><div class="card-face card-front"></div></div></div>
+            <div class="card" data-draw><div class="card-inner"><div class="card-face card-back"></div><div class="card-face card-front"></div></div></div>
+            <div class="card" data-draw><div class="card-inner"><div class="card-face card-back"></div><div class="card-face card-front"></div></div></div>
+            <div class="card" data-draw><div class="card-inner"><div class="card-face card-back"></div><div class="card-face card-front"></div></div></div>
+        </div>
+
+        <div class="button-container">
+            <button id="reshuffle">重新洗牌</button> 
+        </div>
+
+        <div class="viewer" id="viewer" style="display: none;">
+            <div class="big"><img id="bigImg" src="" alt="塔羅牌面"></div>
+            <div class="info">
+                <h2 id="cardName">——</h2>
+                <div class="section">
+                    <strong>牌義：</strong>
+                    <p id="meaning">—</p>
+                </div>
+                <div class="section">
+                    <strong>今日建議：</strong>
+                    <p id="advice-summary">—</p>
+                    <ul class="advice-list">
+                        <li><span class="star">&#9733;</span>感情：<span id="advice-love">—</span></li>
+                        <li><span class="star">&#9733;</span>工作：<span id="advice-work">—</span></li>
+                        <li><span class="star">&#9733;</span>財運：<span id="advice-money">—</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let hasDrawn = false; 
+        
+        // 完整的 78 張塔羅牌組 
+        const deck = [
+            // --- 大阿爾克那 (Major Arcana) 22 張 ---
+            { file: '00-TheFool.jpg', name: '愚者 (The Fool)', meaning: { upright: '新的開始、冒險、自由、無限可能。勇於踏出第一步。', reversed: '過度冒進、猶豫不決，缺乏規劃與方向。' }, summary: { upright:'今日宜勇敢嘗試，不畏未知；凡事保持樂觀與開放。', reversed:'避免衝動和不切實際的舉動，重新審視計畫。' }, advice: { love:{ upright:'敞開心胸，迎接新感情或新互動，保持關係的新鮮感。', reversed:'先給自己時間，不急著投入或做出承諾。' }, work:{ upright:'適合嘗試新方向，開始新的企劃或學習新技能。', reversed:'避免衝動決定，先穩定現況，做好細部規劃。' }, money:{ upright:'有新機會，但注意預算與風險，可考慮新興投資。', reversed:'謹慎理財，不宜冒險，遠離高風險投機。' } } },
+            { file: '01-TheMagician.jpg', name: '魔術師 (The Magician)', meaning: { upright: '意志力、創造力與行動力，你具備掌握資源與機會的能力。', reversed: '猶豫不決、資源浪費、方向不明。可能錯失機會。' }, summary: { upright:'利用你的能力和資源，主動創造，實現想法。', reversed:'小心言行，避免過度承諾或將時間浪費在空想上。' }, advice: { love:{ upright:'主動表達自我，自信而真誠，吸引對方。', reversed:'小心言行，不讓對方誤會，避免不實的承諾。' }, work:{ upright:'適合提案、創新，展現能力，掌握主動權。', reversed:'避免過度承諾與承擔，專注於核心任務。' }, money:{ upright:'理財或投資有機會，但務必評估資訊。', reversed:'慎防誘惑與衝動消費，避免投資過度分散。' } } },
+            { file: '02-TheHighPriestess.jpg', name: '女祭司 (The High Priestess)', meaning: { upright: '直覺、內在智慧、潛意識的知識。傾聽內心的聲音。', reversed: '逃避現實、缺乏直覺，過於依賴理性分析。' }, summary: { upright:'放下理性分析，傾聽內心直覺，保持冷靜與神秘。', reversed:'不要逃避問題，你需要更清晰的決策與行動。' }, advice: { love:{ upright:'保持神秘感，順其自然，感受深層的情感連結。', reversed:'避免過於隱藏心事，多溝通，打破隔閡。' }, work:{ upright:'相信你的判斷，適合研究與計畫，低調行事。', reversed:'決策需更清晰，避免觀望不前，勇敢行動。' }, money:{ upright:'適合保守穩定的投資，不宜聽信外來消息。', reversed:'不宜輕信內幕消息，保持獨立思考與判斷。' } } },
+            { file: '03-TheEmpress.jpg', name: '皇后 (The Empress)', meaning: { upright: '豐收、富饒、母性、創造力。享受生活的美好。', reversed: '停滯不前、過度放縱，缺乏行動與生產力。' }, summary: { upright:'今日宜享受生活，展現你的愛與創造力，期待豐收。', reversed:'避免安於現狀或過度揮霍，需要積極推動事物。' }, advice: { love:{ upright:'關係甜蜜且穩定，享受呵護與關懷，適合表達愛意。', reversed:'小心佔有慾過強或關係過度依賴，保持空間。' }, work:{ upright:'創造性工作會有好結果，享受過程並多與人合作。', reversed:'避免安於現狀，需要積極推動，不要拖延。' }, money:{ upright:'財運佳，適合投資於美與舒適的事物。', reversed:'避免過度揮霍或不切實際的消費，精打細算。' } } },
+            { file: '04-TheEmperor.jpg', name: '皇帝 (The Emperor)', meaning: { upright: '權威、穩定、結構、父性。透過自律和領導力達成目標。', reversed: '暴君、專制、缺乏彈性，被權力慾控制。' }, summary: { upright:'展現你的領導力，建立清晰的規則和穩定的結構。', reversed:'小心過於專制或固執，應多聽取他人意見。' }, advice: { love:{ upright:'關係穩定，承諾可靠，適合做出重大決定。', reversed:'小心太過強勢或控制慾太高，給予對方空間。' }, work:{ upright:'展現領導能力，制定明確目標與規則，執行力強。', reversed:'避免固執己見，多聽取他人意見，保持彈性。' }, money:{ upright:'財務狀況穩定，適合長遠規劃與保守投資。', reversed:'小心因過度自信而做出錯誤決策，謹慎為上。' } } },
+            { file: '05-TheHierophant.jpg', name: '教皇 (The Hierophant)', meaning: { upright: '傳統、教育、道德、尋求指導。尊重既有的規則與規範。', reversed: '僵化、墨守成規、反叛，拒絕學習或盲目遵循。' }, summary: { upright:'今日宜遵守規範，尋求專業指導，回歸傳統。', reversed:'不要被陳舊觀念限制，勇於突破與創新。' }, advice: { love:{ upright:'關係建立在傳統價值觀上，可尋求長輩或導師意見。', reversed:'不要被傳統束縛，關係需要創新與彈性。' }, work:{ upright:'遵守流程，適合教育或傳統行業，可尋求導師指導。', reversed:'避免被陳舊觀念限制，勇於突破與創新。' }, money:{ upright:'適合保守的理財方式，可聽取專業人士建議。', reversed:'小心因遵循錯誤教條而虧損，保持獨立思考。' } } },
+            { file: '06-TheLovers.jpg', name: '戀人 (The Lovers)', meaning: { upright: '和諧、選擇、關係、價值觀一致。做出發自內心的決定。', reversed: '不和諧、誘惑、選擇困難，關係中存在衝突。' }, summary: { upright:'面對重要的選擇，請跟隨你的心，保持關係的和諧。', reversed:'關係中可能存在矛盾或誘惑，難以做出決定。' }, advice: { love:{ upright:'關係甜蜜和諧，可能做出重要承諾。', reversed:'面對關係中的矛盾，必須做出選擇，避免逃避。' }, work:{ upright:'合作愉快，需要協調與溝通，重視夥伴關係。', reversed:'注意團隊合作中的意見分歧，需主動協調。' }, money:{ upright:'與人合作生財，或需在兩個投資間做取捨。', reversed:'避免因誘惑而做出錯誤金錢決策，保持理智。' } } },
+            { file: '07-TheChariot.jpg', name: '戰車 (The Chariot)', meaning: { upright: '勝利、決心、意志力、征服。控制情緒，朝目標前進。', reversed: '失敗、失去控制、方向不明，被阻礙所困。' }, summary: { upright:'果斷前進，運用堅定意志克服挑戰，勝利在望。', reversed:'避免魯莽或衝動的行為，重新確認你的方向。' }, advice: { love:{ upright:'主動追求，關係進展迅速，但需控制情緒。', reversed:'小心衝動，關係可能失控，應放慢腳步。' }, work:{ upright:'積極行動，適合出差或推動專案，展現決心。', reversed:'避免急功近利，需調整方法，做好規劃。' }, money:{ upright:'財務有望迅速增長，保持動力，果斷投資。', reversed:'投資或消費可能出現失控情況，務必謹慎。' } } },
+            { file: '08-Strength.jpg', name: '力量 (Strength)', meaning: { upright: '內在力量、耐心、柔韌的堅定。你有能力克服挑戰。', reversed: '自我懷疑或壓抑、恐懼、缺乏信心。容易被情緒左右。' }, summary: { upright:'運用內在的溫柔與耐心，堅定地克服眼前的困難。', reversed:'別讓恐懼或自我懷疑阻礙你，你需要找回信心。' }, advice: { love:{ upright:'用理解與耐心經營感情，以溫柔與尊重交往。', reversed:'先照顧自己情緒，不要強求關係，保持內心平靜。' }, work:{ upright:'冷靜面對困難，相信自己的實力，持續精進。', reversed:'避免過度壓力，給自己喘息空間，找回熱情。' }, money:{ upright:'理財穩健，適合長期規劃，保持耐心。', reversed:'避免衝動消費或高風險投資，先克服心魔。' } } },
+            { file: '09-TheHermit.jpg', name: '隱者 (The Hermit)', meaning: { upright: '內省、尋求真理、獨處。退一步思考，尋找內心的導師。', reversed: '孤立、寂寞、逃避、拒絕與他人交流。' }, summary: { upright:'今日宜獨處與內省，退一步思考，尋找真正的答案。', reversed:'避免過度孤立，你需要與外界交流並分享你的知識。' }, advice: { love:{ upright:'關係需要空間，適合獨自反思，理清思緒。', reversed:'避免過度孤立，多與伴侶或朋友交流，打破隔閡。' }, work:{ upright:'適合獨立研究、深入專案，專注於細節。', reversed:'不要獨自承擔，應尋求團隊協助與指導。' }, money:{ upright:'謹慎評估投資，不宜盲目跟從，保持獨立判斷。', reversed:'小心因資訊不足而做出錯誤決策，多方求證。' } } },
+            { file: '10-WheelOfFortune.jpg', name: '命運之輪 (Wheel Of Fortune)', meaning: { upright: '轉機、好運、循環、不可預測的改變。順應時勢。', reversed: '壞運、停滯不前、外在的阻礙，難以掌握變化。' }, summary: { upright:'好運即將降臨，順應時勢的變化，抓住機會。', reversed:'難以掌握外在變化，應保持彈性並耐心等待時機。' }, advice: { love:{ upright:'關係出現轉機，機會來臨，適合做出改變。', reversed:'關係陷入停滯或低谷，需耐心等待和自我調整。' }, work:{ upright:'有機會晉升或獲得意外的機會，保持開放心態。', reversed:'工作可能出現突發狀況，需有應對計畫，避免貿然行動。' }, money:{ upright:'意外之財或投資回報，但風險較高，需果斷抓住。', reversed:'財務運勢不佳，不宜投機，保持保守。' } } },
+            { file: '11-Justice.jpg', name: '正義 (Justice)', meaning: { upright: '公平、法律、平衡、客觀。做出公正的判斷，為行為負責。', reversed: '偏見、不公、逃避責任，缺乏客觀性。' }, summary: { upright:'保持客觀、公正，為你的決定負責，平衡收支。', reversed:'小心偏見影響判斷，今日處理事務應尋求公平。' }, advice: { love:{ upright:'關係需建立在公平、誠實之上，避免不平等付出。', reversed:'關係中可能出現不公平或爭執，需理性溝通。' }, work:{ upright:'工作上強調契約與規則，適合法律相關事務。', reversed:'小心處理合約與糾紛，避免偏袒與疏忽。' }, money:{ upright:'財務需平衡收支，適合投資法律相關產業。', reversed:'注意因法律問題導致財務損失，謹慎處理文件。' } } },
+            { file: '12-TheHangedMan.jpg', name: '倒吊人 (The Hanged Man)', meaning: { upright: '犧牲、暫停、新的觀點。主動放手，從不同角度看待問題。', reversed: '僵持、徒勞無功、不願改變，自我受限。' }, summary: { upright:'主動暫停並犧牲一些東西，從不同視角來看待問題。', reversed:'別讓自己陷入僵局，必須做出改變以突破困境。' }, advice: { love:{ upright:'暫停現狀，從新的視角看關係，才能發現癥結。', reversed:'關係陷入僵局，需要有人妥協或主動打破。' }, work:{ upright:'適合休息或重新評估專案，不要急於行動。', reversed:'工作陷入停滯，必須做出改變或轉換跑道。' }, money:{ upright:'暫時停止投資或花費，重新審視財務目標。', reversed:'財務困境，需停止無效的投入或自我限制。' } } },
+            { file: '13-Death.jpg', name: '死神 (Death)', meaning: { upright: '結束、轉變、淨化、蛻變。必須面對改變才能重生。', reversed: '害怕改變、停滯、重生困難，拒絕必要的結束。' }, summary: { upright:'這是必要的結束與轉變，接受舊事物的逝去才能迎來新生。', reversed:'拒絕改變只會讓你停滯不前，請勇敢面對現狀。' }, advice: { love:{ upright:'一段關係的結束是為了新的開始，不必留戀。', reversed:'緊抓不放的關係讓你感到疲憊，應學會放手。' }, work:{ upright:'舊專案或舊職位的結束，迎來新機會。', reversed:'避免抵抗變革，否則會錯失良機或加劇混亂。' }, money:{ upright:'清算舊債，迎接新的財務模式，果斷止損。', reversed:'財務停滯不前，不敢嘗試新方法來突破。' } } },
+            { file: '14-Temperance.jpg', name: '節制 (Temperance)', meaning: { upright: '平衡、中庸、耐心、和解。調和各種力量，達成穩定。', reversed: '失衡、極端、衝突，缺乏耐心與和諧。' }, summary: { upright:'保持耐心與中庸之道，調和矛盾，尋求內外平衡。', reversed:'避免極端行為或缺乏耐心，需要重新調整步調。' }, advice: { love:{ upright:'關係和諧穩定，適合共同成長與溝通。', reversed:'關係缺乏耐心和溝通，需調整步調與心態。' }, work:{ upright:'協調團隊、尋求合作，工作需細心調配資源。', reversed:'工作或專案分配不均，需要重新平衡與規劃。' }, money:{ upright:'穩健理財，適合多元化投資，保持平衡。', reversed:'避免極端的消費或投資行為，保持中庸。' } } },
+            { file: '15-TheDevil.jpg', name: '惡魔 (The Devil)', meaning: { upright: '誘惑、物質主義、奴役、綑綁。意識到自己的束縛並掙脫。', reversed: '掙脫束縛、獨立、開始克服誘惑，獲得自由。' }, summary: { upright:'今日要警惕誘惑與物質慾望，意識到並掙脫束縛。', reversed:'你正在掙脫某種限制或依賴，重獲獨立自由。' }, advice: { love:{ upright:'關係中可能存在依賴、嫉妒或物質誘惑，保持清醒。', reversed:'意識到關係中的問題，開始尋求解放與平衡。' }, work:{ upright:'小心被金錢或權力誘惑，保持道德與專業。', reversed:'擺脫對工作的執著，尋求更健康的工作模式。' }, money:{ upright:'金錢誘惑大，小心賭博或高風險投資。', reversed:'開始擺脫債務或對物質的過度追求，尋求穩健。' } } },
+            { file: '16-TheTower.jpg', name: '高塔 (The Tower)', meaning: { upright: '突然的變故、崩潰、毀滅、覺醒。舊有結構被打破。', reversed: '延遲的災難、害怕改變、被困住，避免徹底的崩潰。' }, summary: { upright:'今日可能有突如其來的衝擊或崩潰，這是一次必要的清理。', reversed:'雖然危機尚未爆發，但應提早準備，避免徹底的崩潰。' }, advice: { love:{ upright:'關係突然破裂或發生重大衝突，是必要的清理。', reversed:'關係中的問題雖然嚴重，但仍有修復機會，請把握。' }, work:{ upright:'工作或專案可能突然失敗或終止，需要快速應變。', reversed:'工作環境雖然混亂，但你可以避免最壞的情況發生。' }, money:{ upright:'財務危機或巨大損失，必須面對現實止損。', reversed:'及早發現並阻止潛在的財務災難，亡羊補牢。' } } },
+            { file: '17-TheStar.jpg', name: '星星 (The Star)', meaning: { upright: '希望、啟發、靈感、寧靜。相信未來充滿可能性。', reversed: '絕望、缺乏信心、幻想破滅，目標不清晰。' }, summary: { upright:'充滿希望與靈感的一天，相信你的直覺和目標。', reversed:'今日可能感到迷茫或缺乏信心，需要重新聚焦。' }, advice: { love:{ upright:'關係充滿希望與靈性連結，適合療癒與許願。', reversed:'對關係失去信心，需要重新審視你的目標。' }, work:{ upright:'靈感湧現，適合發想、創意工作，可尋求突破。', reversed:'避免眼高手低或過於理想化，需實際行動。' }, money:{ upright:'財務前景看好，適合長期且有目標的投資。', reversed:'金錢目標不清晰，應停止盲目投資，重新規劃。' } } },
+            { file: '18-TheMoon.jpg', name: '月亮 (The Moon)', meaning: { upright: '幻象、恐懼、潛意識、直覺的指引。揭開迷霧，看清真相。', reversed: '困惑消散、真相顯現、釋放恐懼，情況逐漸清晰。' }, summary: { upright:'今日充滿不確定性和不安感，相信你的直覺，小心欺騙。', reversed:'迷霧正在消散，你將看清真相，恐懼得到緩解。' }, advice: { love:{ upright:'關係中有隱藏的秘密或不安，需耐心等待真相浮現。', reversed:'關係中的誤會或不安將解除，適合坦誠溝通。' }, work:{ upright:'工作充滿不確定性，小心小人或暗中阻礙，保持警覺。', reversed:'工作中的困惑或危機將解除，情況好轉。' }, money:{ upright:'投資環境不明朗，避免投機，小心詐騙。', reversed:'財務狀況開始明朗，可以做出更穩健的決策。' } } },
+            { file: '19-TheSun.jpg', name: '太陽 (The Sun)', meaning: { upright: '成功、快樂、活力、肯定。充滿自信與光明。', reversed: '短暫的陰影、缺乏自信、快樂被延遲。' }, summary: { upright:'充滿喜悅與能量的一天，盡情享受成功與自信。', reversed:'可能感覺熱情消退或自信不足，需要重新點燃活力。' }, advice: { love:{ upright:'關係充滿歡樂、穩定，適合公開承諾。', reversed:'關係中可能出現小矛盾或短暫不愉快，很快會過去。' }, work:{ upright:'工作成功、名聲被肯定，享受成果，團隊合作愉快。', reversed:'工作進度可能稍有延遲，需保持耐心。' }, money:{ upright:'財運亨通，投資獲利，適合大膽但明智的投資。', reversed:'財務狀況良好，但不要過度樂觀而疏忽。' } } },
+            { file: '20-Judgement.jpg', name: '審判 (Judgement)', meaning: { upright: '重生、覺醒、做出重要的決定。接受過去的結果，進入下一階段。', reversed: '拖延、自我懷疑、逃避評判，拒絕成長與改變。' }, summary: { upright:'今日將做出重大的決定，接受過去的結果，迎向新的呼喚。', reversed:'避免拖延，勇於面對過去的錯誤和遺憾，才能向前。' }, advice: { love:{ upright:'關係進入新的階段，適合做出承諾或和解。', reversed:'關係中仍存在舊日問題，需要徹底解決才能前進。' }, work:{ upright:'事業將有重大決定，適合評估長期規劃或轉型。', reversed:'避免拖延做出重要工作決策，可能錯失良機。' }, money:{ upright:'財務將有重要清算或重大投資決策，宜謹慎。', reversed:'不願面對財務上的錯誤，應及早修正。' } } },
+            { file: '21-TheWorld.jpg', name: '世界 (The World)', meaning: { upright: '圓滿、成功、達成目標、整合。一段旅程的完美結束。', reversed: '未完成、缺乏目標、停滯，離成功只差一步。' }, summary: { upright:'達成目標，獲得圓滿與成功，適合慶祝和規劃下一階段。', reversed:'雖然接近成功，但仍有遺漏或未完成的部分，需加把勁。' }, advice: { love:{ upright:'關係穩定、和諧，進入永久承諾或圓滿階段。', reversed:'關係中仍有未解的課題，需要完善與整合。' }, work:{ upright:'工作專案圓滿完成，適合國際合作或拓展業務。', reversed:'工作成果不如預期，需檢視哪個環節出了問題。' }, money:{ upright:'財務目標達成，適合享受成果，規劃全球性投資。', reversed:'財務目標未能完全達成，需要重新檢視和修正。' } } },
+            // --- 小阿爾克那 (Minor Arcana) ---
+            // 權杖組 (Wands) 象徵行動、創造力、意志
+            { file: 'Wands01.jpg', name: '權杖一', meaning: { upright: '新的開始、靈感的火花、潛力、種下行動的種子。', reversed: '延遲、缺乏熱情、胎死腹中、錯失良機。' }, summary: { upright:'有新的靈感或計畫誕生，充滿熱情地開始行動。', reversed:'行動受阻，缺乏動力或拖延，需要重新點燃熱情。' }, advice: { love:{ upright:'關係有新發展，適合主動邀約。', reversed:'缺乏主動，關係停滯不前。' }, work:{ upright:'適合新計畫、新領域開拓，熱情高漲。', reversed:'專案延遲，需克服懶散與缺乏規劃。' }, money:{ upright:'新的賺錢機會或投資方向出現。', reversed:'投資機會錯過，缺乏資金或動力。' } } },
+            { file: 'Wands02.jpg', name: '權杖二', meaning: { upright: '規劃、個人力量、預期成果、選擇未來。', reversed: '缺乏規劃、恐懼未來、失去信心、選擇困難。' }, summary: { upright:'在穩固基礎上規劃未來，做出關鍵的策略選擇。', reversed:'對未來感到迷茫或恐懼，缺乏行動力。' }, advice: { love:{ upright:'關係需要規劃未來，共同確定目標。', reversed:'對關係未來感到不確定，不願做出承諾。' }, work:{ upright:'適合策略規劃、業務擴展，放眼全球。', reversed:'缺乏明確的目標，猶豫不決，錯失良機。' }, money:{ upright:'財務規劃或海外投資的機會。', reversed:'投資決策困難，缺乏信心。' } } },
+            { file: 'Wands03.jpg', name: '權杖三', meaning: { upright: '遠見、擴展、合作、有利的成果。成功在望。', reversed: '障礙、延遲、缺乏合作、缺乏遠見。' }, summary: { upright:'專案進展順利，可考慮擴展或與他人合作，成功可期。', reversed:'工作或計畫遇到阻礙，需要重新評估合作關係。' }, advice: { love:{ upright:'關係穩定，適合長途旅行或異地戀。', reversed:'遠距離關係遇到挑戰，需要更多溝通。' }, work:{ upright:'合作成功，業務拓展，適合與外地夥伴交流。', reversed:'合作中出現障礙，缺乏遠見或溝通。' }, money:{ upright:'海外投資有利，適合放眼長遠。', reversed:'財務拓展受限，需解決外部問題。' } } },
+            { file: 'Wands04.jpg', name: '權杖四', meaning: { upright: '慶祝、和諧、家庭、穩定的基礎。成功的標誌。', reversed: '不穩定、未完成、延遲慶祝、短暫的滿足。' }, summary: { upright:'今日宜慶祝成功、享受安穩，家庭和諧。', reversed:'可能因為基礎不穩而導致慶祝延遲或不圓滿。' }, advice: { love:{ upright:'關係穩定，適合步入家庭或舉辦活動。', reversed:'家庭或關係中出現不和諧，缺乏安全感。' }, work:{ upright:'專案取得階段性成果，適合慶祝或休息。', reversed:'基礎工作不穩固，需回頭補強。' }, money:{ upright:'財務穩定，有不動產或家庭投資機會。', reversed:'財務不穩定，缺乏長遠規劃。' } } },
+            { file: 'Wands05.jpg', name: '權杖五', meaning: { upright: '競爭、小衝突、內鬨、健康挑戰。', reversed: '避免衝突、尋求和平、解決爭端、團結。' }, summary: { upright:'可能遇到小爭執或良性競爭，是成長的機會。', reversed:'避免無謂的爭吵，應主動尋求和平與共識。' }, advice: { love:{ upright:'關係中出現意見分歧，需透過溝通解決。', reversed:'願意退讓，解決關係中的矛盾，達成和解。' }, work:{ upright:'工作上有良性競爭或內部意見不合，需協調。', reversed:'團隊合作達成共識，衝突得以解決。' }, money:{ upright:'投資市場競爭激烈，或需與人爭取利益。', reversed:'財務爭議平息，利益分配趨於公平。' } } },
+            { file: 'Wands06.jpg', name: '權杖六', meaning: { upright: '勝利、公眾認可、進展、自豪。自信地接受讚揚。', reversed: '延遲的勝利、驕傲、名譽受損、缺乏公眾支持。' }, summary: { upright:'成功獲得公眾認可，自信心高漲，享受勝利。', reversed:'成功被延遲或被忽視，需調整態度，避免自大。' }, advice: { love:{ upright:'關係公開，得到親友認可，感情穩定發展。', reversed:'關係進展緩慢，或因外界眼光感到壓力。' }, work:{ upright:'工作成績獲得上級或公眾肯定，適合晉升。', reversed:'避免過度驕傲，成果可能被質疑或延遲。' }, money:{ upright:'投資獲利，適合公開分享成功經驗。', reversed:'財務成功被延遲，或因過度自信而招致損失。' } } },
+            { file: 'Wands07.jpg', name: '權杖七', meaning: { upright: '挑戰、保衛立場、勇氣、克服困難。堅定信念。', reversed: '屈服、缺乏信心、膽怯、優勢盡失。' }, summary: { upright:'堅定立場，勇敢面對挑戰，捍衛你的信念和領土。', reversed:'感到壓力或想退縮，需要重新找回自信與勇氣。' }, advice: { love:{ upright:'關係受到外界挑戰，需堅定立場，保衛愛情。', reversed:'對關係感到疲憊，可能選擇退讓或放棄。' }, work:{ upright:'工作上遇到挑戰與競爭，需堅守原則。', reversed:'工作遇到困難而想放棄，需重新鼓舞士氣。' }, money:{ upright:'財務受挑戰，需保衛資產，慎防損失。', reversed:'因缺乏信心而錯失投資機會或面臨虧損。' } } },
+            { file: 'Wands08.jpg', name: '權杖八', meaning: { upright: '快速行動、旅行、消息、溝通迅速。', reversed: '延遲、阻礙、煩躁、訊息誤傳。' }, summary: { upright:'事情將快速推進，可能會有旅行或重要訊息到來。', reversed:'計畫受阻或延遲，溝通可能出現混亂。' }, advice: { love:{ upright:'關係發展迅速，可能有意外驚喜或遠距離訊息。', reversed:'關係進展緩慢或溝通出現障礙。' }, work:{ upright:'工作進度加快，適合出差或快速完成任務。', reversed:'工作延誤，需解決溝通或物流問題。' }, money:{ upright:'資金流動迅速，適合短期投資。', reversed:'資金被卡住或延遲入帳，理財需耐心。' } } },
+            { file: 'Wands09.jpg', name: '權杖九', meaning: { upright: '韌性、防禦、準備、力量的儲備。雖然疲憊，但仍堅守。', reversed: '偏執、缺乏勇氣、害怕失敗、長期防禦。' }, summary: { upright:'雖然疲憊，但仍需堅守崗位，準備迎接最後的挑戰。', reversed:'過度擔憂或偏執，應放鬆心態，相信自己的實力。' }, advice: { love:{ upright:'關係穩定，經歷過考驗，但仍需保持警覺。', reversed:'過度防衛或不信任，應放開心胸面對關係。' }, work:{ upright:'工作壓力大，需保持韌性，做好備案。', reversed:'因過去失敗而對新工作缺乏信心。' }, money:{ upright:'財務經歷波動，需保守防禦，謹慎投資。', reversed:'因擔憂而錯失投資機會，應相信判斷。' } } },
+            { file: 'Wands10.jpg', name: '權杖十', meaning: { upright: '負擔過重、責任感、壓力、成功的重擔。', reversed: '卸下重擔、解脫、分擔責任、放下壓力。' }, summary: { upright:'責任或壓力過大，雖然成功在望，但需要分擔重擔。', reversed:'重擔得以卸下，壓力減輕，感覺輕鬆自在。' }, advice: { love:{ upright:'在關係中承擔過多責任，感到疲憊。', reversed:'關係中的壓力或責任得以解除或分擔。' }, work:{ upright:'工作任務過重，需學會分工與委託。', reversed:'工作壓力減輕，專案得以完成或分派出去。' }, money:{ upright:'財務壓力大，需重新分配負債或支出。', reversed:'債務或財務負擔得以減輕或解決。' } } },
+            { file: 'Wands11.jpg', name: '權杖侍者 (Page of Wands)', meaning: { upright: '靈感、新的冒險、熱情的訊息、初學者。', reversed: '壞消息、魯莽、缺乏方向、遲疑。' }, summary: { upright:'帶來關於新計畫或冒險的訊息，充滿好奇心與熱情。', reversed:'收到負面消息，或因缺乏經驗而魯莽行事。' }, advice: { love:{ upright:'關係出現新機遇，適合展開新的嘗試。', reversed:'關係進展不如預期，避免魯莽或不切實際的承諾。' }, work:{ upright:'有新學習或新專案的機會，充滿熱情但需學習。', reversed:'專案缺乏方向，或因魯莽而導致錯誤。' }, money:{ upright:'有新的賺錢點子或小額投資機會。', reversed:'財務計畫缺乏細節，需謹慎評估。' } } },
+            { file: 'Wands12.jpg', name: '權杖騎士 (Knight of Wands)', meaning: { upright: '快速行動、熱情、冒險、離開。迅速且果斷。', reversed: '魯莽、衝動、延遲、缺乏方向、憤怒。' }, summary: { upright:'行動力強，充滿熱情地朝目標前進，適合旅遊。', reversed:'行動過於魯莽或衝動，可能導致計畫失敗或延遲。' }, advice: { love:{ upright:'關係進展快速，激情四射，但可能不穩定。', reversed:'關係因衝動行為而出現問題，需放慢腳步。' }, work:{ upright:'工作進展迅速，適合快速執行或出差。', reversed:'避免因衝動而導致專案失敗，需謹慎規劃。' }, money:{ upright:'投資需要果斷行動，適合短期高週轉。', reversed:'衝動消費或高風險投資，財務不穩定。' } } },
+            { file: 'Wands13.jpg', name: '權杖皇后 (Queen of Wands)', meaning: { upright: '魅力、自信、熱情、獨立。充滿活力與自信的女性。', reversed: '專橫、善妒、復仇心強、自我懷疑。' }, summary: { upright:'展現你的自信與熱情，充滿魅力和行動力的一天。', reversed:'小心過於強勢或嫉妒心過重，需保持平衡。' }, advice: { love:{ upright:'關係中展現自信與魅力，感情熱烈且穩定。', reversed:'關係中可能出現嫉妒或控制慾過強的問題。' }, work:{ upright:'適合領導或創意工作，充滿活力，效率高。', reversed:'避免因情緒影響工作決策，需保持專業。' }, money:{ upright:'透過個人魅力或創意賺錢，財務狀況良好。', reversed:'因情緒化消費而導致財務不穩定。' } } },
+            { file: 'Wands14.jpg', name: '權杖國王 (King of Wands)', meaning: { upright: '遠見、權威、正直、魅力。掌握大局的領袖。', reversed: '專制、殘酷、缺乏耐心、要求過高。' }, summary: { upright:'運用你的遠見和領導力，掌握大局並正直地執行計畫。', reversed:'小心過於專斷或缺乏耐心，應多聽取他人意見。' }, advice: { love:{ upright:'關係穩定，伴侶有遠見和擔當。', reversed:'關係中可能出現控制慾強或要求過高的問題。' }, work:{ upright:'適合擔任領導職務，制定長期策略，展現權威。', reversed:'工作上避免過於武斷，缺乏彈性。' }, money:{ upright:'財務規劃穩健，適合長期大額投資。', reversed:'因缺乏耐心而導致投資失敗。' } } },
+            // 聖杯組 (Cups) 象徵情感、直覺、關係
+            { file: 'Cups01.jpg', name: '聖杯一', meaning: { upright: '新的情感、愛、直覺、幸福的開端。', reversed: '情感空虛、失望、壓抑情緒、愛被阻礙。' }, summary: { upright:'內心充滿愛與幸福感，是新的情感經歷的開端。', reversed:'感到空虛或情緒受挫，需要釋放壓抑的情感。' }, advice: { love:{ upright:'新的戀情或關係進入甜蜜期。', reversed:'情感不順，感到失望或空虛。' }, work:{ upright:'工作充滿熱情，適合創意或服務行業。', reversed:'對工作缺乏熱情，感到不滿。' }, money:{ upright:'因情感支持或創意而獲得財富。', reversed:'因情緒波動而導致不理智消費。' } } },
+            { file: 'Cups02.jpg', name: '聖杯二', meaning: { upright: '結合、和諧、夥伴關係、愛與互相尊重。', reversed: '不和諧、分手、衝突、不對等的關係。' }, summary: { upright:'今日人際關係和諧，適合合作與交流，達成共識。', reversed:'關係中存在不和諧或衝突，需要修復。' }, advice: { love:{ upright:'關係甜蜜和諧，可能訂下承諾或更進一步。', reversed:'關係中出現不平等或衝突，需要溝通。' }, work:{ upright:'成功的合作夥伴關係，適合簽訂契約。', reversed:'合作破裂或意見不合。' }, money:{ upright:'透過合作獲得財富，適合合夥投資。', reversed:'與合夥人在財務上有爭議。' } } },
+            { file: 'Cups03.jpg', name: '聖杯三', meaning: { upright: '慶祝、友誼、團體、豐收。共同的快樂。', reversed: '過度放縱、八卦、背叛、樂極生悲。' }, summary: { upright:'適合與朋友歡聚慶祝，享受社交生活與團結。', reversed:'小心過度放縱或有不好的傳言出現。' }, advice: { love:{ upright:'與朋友或伴侶享受歡樂時光，適合社交。', reversed:'小心因第三者介入或過度放縱而破壞關係。' }, work:{ upright:'團隊合作成功，有慶祝活動。', reversed:'團隊合作出現問題，可能有人扯後腿。' }, money:{ upright:'與朋友分享投資成果，適合團購或團體活動。', reversed:'因過度消費或社交導致金錢損失。' } } },
+            { file: 'Cups04.jpg', name: '聖杯四', meaning: { upright: '不滿、倦怠、冷漠、錯失機會。對現有事物無感。', reversed: '重新評估、新視角、走出低潮、接受新提議。' }, summary: { upright:'感到不滿足或厭倦，可能忽略了眼前的機會。', reversed:'走出冷漠，重新接受新的可能性和機會。' }, advice: { love:{ upright:'對關係感到不滿或冷漠，需要重新找回熱情。', reversed:'關係中出現新機會，主動改變現狀。' }, work:{ upright:'對工作感到厭倦，缺乏動力。', reversed:'接受新工作挑戰，走出倦怠期。' }, money:{ upright:'對現有財務感到不滿，缺乏投資動力。', reversed:'接受新的理財建議，改變消費習慣。' } } },
+            { file: 'Cups05.jpg', name: '聖杯五', meaning: { upright: '失落、遺憾、悲傷、過度專注於失去。', reversed: '接受失落、療癒、重新開始、找到希望。' }, summary: { upright:'沉浸在過去的失落與遺憾中，忽略了剩下的美好。', reversed:'走出悲傷，接受過去的失敗，重新找回希望。' }, advice: { love:{ upright:'對逝去的感情感到後悔，需正視現狀。', reversed:'從失戀中走出，迎接新的關係。' }, work:{ upright:'專案失敗或失去機會，感到沮喪。', reversed:'從工作失誤中吸取教訓，重新開始。' }, money:{ upright:'投資失利，專注於損失而非剩下的資源。', reversed:'接受損失，重新規劃財務。' } } },
+            { file: 'Cups06.jpg', name: '聖杯六', meaning: { upright: '回憶、童年、懷舊、過去的恩惠或幫助。', reversed: '活在過去、依戀舊人、無法成長、拒絕現實。' }, summary: { upright:'今日充滿懷舊感，可能與老朋友或舊識聯繫。', reversed:'過度依戀過去，阻礙了當下的發展。' }, advice: { love:{ upright:'與舊情人重逢，或回憶過去的美好時光。', reversed:'不要活在過去的關係中，應放眼未來。' } , work:{ upright:'適合回顧舊專案，從中獲得靈感。', reversed:'工作上墨守成規，無法接受新觀念。' }, money:{ upright:'與過去的資產或投資有關，適合尋求老友協助。', reversed:'因過去的財務觀念而錯失當下機會。' } } },
+            { file: 'Cups07.jpg', name: '聖杯七', meaning: { upright: '幻想、白日夢、選擇困難、誘惑。缺乏實際行動。', reversed: '清晰的目標、做出決定、腳踏實地、克服誘惑。' }, summary: { upright:'面對太多選擇或幻想，需要腳踏實地，做出實際決策。', reversed:'看清現實，擺脫幻想，開始採取具體行動。' }, advice: { love:{ upright:'對象太多或幻想過度，難以做出真誠的選擇。', reversed:'看清關係的真相，不再沉迷於幻想。' }, work:{ upright:'工作上有太多不切實際的計畫，需聚焦。', reversed:'確定工作目標，不再漫無目的地空想。' }, money:{ upright:'投資選項太多，或被不實的獲利所誘惑。', reversed:'擺脫財務幻想，做出實際的理財決策。' } } },
+            { file: 'Cups08.jpg', name: '聖杯八', meaning: { upright: '離開、尋求更高層次、放手、放棄物質。', reversed: '放棄努力、害怕離開、停留於不滿足的現狀。' }, summary: { upright:'主動放下不適合的現狀，尋求更高的目標和價值。', reversed:'害怕改變，停留在不滿意的現狀中，難以獲得成長。' }, advice: { love:{ upright:'主動離開不適合的關係，尋求更深的連結。', reversed:'不願意面對關係問題而選擇逃避或停留。' }, work:{ upright:'放棄現有工作去尋找更有意義的事業。', reversed:'工作上遇到困難而想放棄，應堅持下去。' }, money:{ upright:'放棄追求物質，轉向精神層面的提升。', reversed:'不願離開不賺錢的投資，固執己見。' } } },
+            { file: 'Cups09.jpg', name: '聖杯九', meaning: { upright: '滿足、願望實現、物質享受、幸福。', reversed: '過度放縱、自滿、未實現的願望、物質慾望。' }, summary: { upright:'願望實現，感到心滿意足，享受物質與精神的富足。', reversed:'小心過度自信或沉溺於物質享受，願望可能落空。' }, advice: { love:{ upright:'關係滿足，享受甜蜜時光。', reversed:'過於自滿或自私，忽略了伴侶感受。' }, work:{ upright:'工作成果豐碩，得到滿足感。', reversed:'對工作感到滿足而失去進步動力。' }, money:{ upright:'財運亨通，有意外之財，可享受生活。', reversed:'因過度消費或自滿而導致財務危機。' } } },
+            { file: 'Cups10.jpg', name: '聖杯十', meaning: { upright: '完美家庭、永恆的幸福、情感圓滿、和平。', reversed: '家庭失和、關係破裂、情感混亂、不滿足。' }, summary: { upright:'家庭和樂、情感圓滿，享受穩定與幸福的時刻。', reversed:'家庭或情感生活出現混亂或不滿足感。' }, advice: { love:{ upright:'關係穩定、承諾，適合結婚或共同生活。', reversed:'關係中缺乏安全感或出現家庭紛爭。' }, work:{ upright:'團隊合作愉快，工作環境和諧。', reversed:'工作團隊缺乏凝聚力，氣氛不佳。' }, money:{ upright:'財務穩定，家庭支持，適合不動產投資。', reversed:'家庭財務或共同投資出現問題。' } } },
+            { file: 'Cups11.jpg', name: '聖杯侍者 (Page of Cups)', meaning: { upright: '情感上的新開始、邀請、訊息、直覺。', reversed: '壞消息、情感脆弱、幻想、不成熟。' }, summary: { upright:'收到情感或創意相關的訊息，充滿好奇與直覺。', reversed:'情感脆弱，容易受傷，或收到不好的消息。' }, advice: { love:{ upright:'收到告白或浪漫邀請，關係進入新階段。', reversed:'關係中的訊息不實或情感不成熟。' }, work:{ upright:'工作上出現創意靈感或新合作邀請。', reversed:'工作上缺乏創意或行動力，想法不切實際。' }, money:{ upright:'有新的賺錢機會或靈感，適合小額投資。', reversed:'因情感或幻想而導致不理智消費。' } } },
+            { file: 'Cups12.jpg', name: '聖杯騎士 (Knight of Cups)', meaning: { upright: '魅力、浪漫、提議、理想主義。優雅而溫柔。', reversed: '欺騙、不切實際、操縱、承諾落空。' }, summary: { upright:'充滿魅力與浪漫，可能收到重要的情感提議或邀請。', reversed:'小心虛假的承諾或不切實際的行為，應保持理性。' }, advice: { love:{ upright:'收到浪漫的求婚或提議，感情甜蜜。', reversed:'小心感情上的欺騙或承諾未能兌現。' }, work:{ upright:'工作上有好的合作提議，充滿理想與熱情。', reversed:'工作上遇到不切實際的計畫或虛假承諾。' }, money:{ upright:'投資提案美好，但需謹慎評估。', reversed:'財務上有詐騙或不實資訊。' } } },
+            { file: 'Cups13.jpg', name: '聖杯皇后 (Queen of Cups)', meaning: { upright: '直覺、情感支持、同情心、關懷。富有愛心。', reversed: '情感依賴、不安全感、情緒化、過度敏感。' }, summary: { upright:'展現你的直覺與同情心，提供情感支持並關懷他人。', reversed:'過度情緒化或依賴他人，缺乏安全感。' }, advice: { love:{ upright:'關係充滿關懷與理解，適合深入溝通。', reversed:'因情緒化而影響關係，缺乏理性溝通。' }, work:{ upright:'適合諮詢、輔導或藝術工作，運用直覺。', reversed:'工作上過於情緒化，影響決策。' }, money:{ upright:'理財保守，適合透過藝術或慈善獲得財富。', reversed:'因情感不穩而導致不理智消費。' } } },
+            { file: 'Cups14.jpg', name: '聖杯國王 (King of Cups)', meaning: { upright: '平衡的情感、同情心、智慧、藝術。成熟而穩重。', reversed: '壓抑情感、不誠實、冷漠、操縱情感。' }, summary: { upright:'保持情感的平衡與智慧，展現成熟與穩重。', reversed:'情感被壓抑或表現出冷漠，應誠實面對內心。' }, advice: { love:{ upright:'關係成熟穩定，伴侶給予情感支持。', reversed:'關係中出現情感壓抑或缺乏真誠。' }, work:{ upright:'適合領導、顧問或藝術領域，充滿智慧。', reversed:'工作上過於冷靜或缺乏同情心。' }, money:{ upright:'理財穩健，透過智慧與經驗獲得財富。', reversed:'財務上可能出現不誠實行為或缺乏同情心。' } } },
+            // 寶劍組 (Swords) 象徵思想、理智、衝突
+            { file: 'Swords01.jpg', name: '寶劍一', meaning: { upright: '清晰的思維、突破、真理、新想法。果斷的決定。', reversed: '混亂的思維、破壞、濫用權力、不切實際的勝利。' }, summary: { upright:'思緒清晰，適合做出果斷決定，突破困境。', reversed:'思緒混亂或過度思考，小心因衝動而破壞事物。' }, advice: { love:{ upright:'關係需要坦誠溝通，理智地解決問題。', reversed:'言語尖銳或過度理性，傷害感情。' }, work:{ upright:'適合做出重要決策，解決複雜問題，果斷執行。', reversed:'工作上過度強硬，或因混亂思緒而犯錯。' }, money:{ upright:'理財思維清晰，適合新的投資計畫。', reversed:'投資決策過於衝動或不切實際。' } } },
+            { file: 'Swords02.jpg', name: '寶劍二', meaning: { upright: '僵持、和平暫停、逃避決定、平衡。', reversed: '解除僵局、做出決定、資訊不明、不平衡。' }, summary: { upright:'處於僵局，暫時維持平衡，但需面對問題做出決定。', reversed:'僵局被打破，但可能被迫做出不舒服的決定。' }, advice: { love:{ upright:'關係中存在未解的問題，雙方都在逃避。', reversed:'關係中的矛盾爆發，需要坦誠面對。' }, work:{ upright:'工作上遇到兩難，暫時無法做出決策。', reversed:'工作中的僵局解除，但仍需努力解決後續問題。' }, money:{ upright:'在兩個投資間難以取捨，保持觀望。', reversed:'財務上的困境被打破，必須做出選擇。' } } },
+            { file: 'Swords03.jpg', name: '寶劍三', meaning: { upright: '心碎、悲傷、失落、背叛。情感上的痛苦。', reversed: '療癒、釋放痛苦、和解、接受傷痛。' }, summary: { upright:'今日可能經歷心痛或失落感，需要時間療癒。', reversed:'痛苦開始減輕，心靈逐漸復原，適合和解。' }, advice: { love:{ upright:'關係中出現心痛或背叛，感情受創。', reversed:'從感情創傷中復原，願意重新接受愛。' }, work:{ upright:'工作專案失敗或遇到令人心痛的挫折。', reversed:'從工作失誤中吸取教訓，重新開始。' }, money:{ upright:'投資失利導致損失，感到心痛。', reversed:'接受財務損失，從中學習並重新規劃。' } } },
+            { file: 'Swords04.jpg', name: '寶劍四', meaning: { upright: '休息、療養、恢復、暫停。退一步思考。', reversed: '恢復、重新活動、走出低谷、焦慮。' }, summary: { upright:'需要休息和沉靜，暫時放下工作，恢復精力。', reversed:'休息結束，需要重新投入行動，但可能感到焦慮。' }, advice: { love:{ upright:'關係需要空間，適合獨處或暫時分開思考。', reversed:'關係僵局解除，開始積極互動。' }, work:{ upright:'適合休假或暫停專案，整理思緒。', reversed:'結束休息，重新投入工作，需克服焦慮。' }, money:{ upright:'暫停投資或消費，審視財務狀況。', reversed:'重新開始理財，積極尋找新的投資機會。' } } },
+            { file: 'Swords05.jpg', name: '寶劍五', meaning: { upright: '勝利的代價、衝突、恥辱、損失。贏了面子輸了裡子。', reversed: '和解、後悔、接受失敗、尋求共識。' }, summary: { upright:'雖然取得勝利，但代價高昂，可能是雙輸的局面。', reversed:'接受失敗，願意與他人和解，避免更大的損失。' }, advice: { love:{ upright:'關係中爭吵雖然贏了，但傷害了感情。', reversed:'願意放下面子，與伴侶和解。' }, work:{ upright:'工作競爭激烈，即使贏了也可能失去同事支持。', reversed:'工作上接受失敗或錯誤，尋求與團隊合作。' }, money:{ upright:'投資雖然獲利，但失去了合作夥伴或名譽。', reversed:'接受財務上的損失，避免更深的泥潭。' } } },
+            { file: 'Swords06.jpg', name: '寶劍六', meaning: { upright: '轉變、旅行、緩慢前進、離開困境。渡過難關。', reversed: '停滯、延遲、無法離開困境、抗拒改變。' }, summary: { upright:'緩慢地離開困境，迎接新的環境或階段。', reversed:'計畫受阻或延遲，無法順利擺脫困境。' }, advice: { love:{ upright:'關係將經歷轉變，適合共同旅遊或搬家。', reversed:'關係停滯不前，無法克服過去的陰影。' }, work:{ upright:'工作環境改變，適合出差或轉換跑道。', reversed:'工作中的困境難以擺脫，需要尋求協助。' }, money:{ upright:'財務將有轉機，資金慢慢流動。', reversed:'財務困境持續，缺乏資金周轉。' } } },
+            { file: 'Swords07.jpg', name: '寶劍七', meaning: { upright: '欺騙、偷偷摸摸、戰術、逃避責任。小聰明。', reversed: '承認錯誤、後悔、被發現、面對現實。' }, summary: { upright:'小心欺騙或不誠實的行為，可能有人試圖逃避責任。', reversed:'承認了錯誤或謊言被揭穿，必須面對後果。' }, advice: { love:{ upright:'關係中存在欺騙或隱藏，缺乏坦誠。', reversed:'關係中的謊言被揭穿，需要誠實面對。' }, work:{ upright:'工作上有小聰明或偷工減料，小心被發現。', reversed:'工作上的錯誤被發現，必須承擔責任。' }, money:{ upright:'小心詐騙或不誠實的交易。', reversed:'財務上的錯誤被揭穿，需及早補救。' } } },
+            { file: 'Swords08.jpg', name: '寶劍八', meaning: { upright: '束縛感、受限、受害者心態。感覺無助。', reversed: '解放、克服恐懼、找到出路、獲得自由。' }, summary: { upright:'感覺被限制或困住，但這可能只是內心的恐懼。', reversed:'擺脫了限制與恐懼，找到了解決問題的辦法。' }, advice: { love:{ upright:'關係讓你感到窒息或被束縛，缺乏自由。', reversed:'從不健康的關係中解脫，重獲自由。' }, work:{ upright:'工作上感到處處受限，缺乏發揮空間。', reversed:'克服工作中的障礙，找到新的解決方案。' }, money:{ upright:'財務受限，缺乏資金運用自由。', reversed:'擺脫財務困境，重新獲得控制權。' } } },
+            { file: 'Swords09.jpg', name: '寶劍九', meaning: { upright: '噩夢、焦慮、憂慮、痛苦、過度思考。', reversed: '希望、緩解焦慮、面對恐懼、釋放壓力。' }, summary: { upright:'內心充滿焦慮與擔憂，可能是因為過度思考。', reversed:'焦慮感開始緩解，能面對現實，尋求幫助。' }, advice: { love:{ upright:'對關係過度憂慮，影響睡眠與心情。', reversed:'從感情焦慮中解脫，重獲內心平靜。' }, work:{ upright:'工作壓力大，焦慮影響效率。', reversed:'工作壓力緩解，能更有效率地完成任務。' }, money:{ upright:'對財務過度擔憂，影響生活。', reversed:'財務壓力減輕，能更理性地處理金錢。' } } },
+            { file: 'Swords10.jpg', name: '寶劍十', meaning: { upright: '徹底結束、背水一戰、失敗、最低谷。', reversed: '不可避免的結束、恢復、重新開始、從谷底反彈。' }, summary: { upright:'事情達到最低谷，徹底結束，但也是新開始的起點。', reversed:'雖然情況糟糕，但已經開始從谷底反彈，情況好轉。' }, advice: { love:{ upright:'關係徹底破裂或結束，沒有挽回餘地。', reversed:'從關係的最低谷中慢慢恢復，尋求新的希望。' }, work:{ upright:'工作失敗或被解僱，需要徹底重新開始。', reversed:'工作上的災難得以結束，情況開始好轉。' }, money:{ upright:'財務徹底破產或巨大損失，必須接受。', reversed:'財務狀況開始好轉，適合重新規劃。' } } },
+            { file: 'Swords11.jpg', name: '寶劍侍者 (Page of Swords)', meaning: { upright: '好奇心、警覺、思考、言語上的衝突。', reversed: '不專注、謠言、衝動、言語攻擊。' }, summary: { upright:'思緒活躍，充滿好奇心，適合學習與觀察。', reversed:'言語衝動或不專注，容易引起爭吵或謠言。' }, advice: { love:{ upright:'關係充滿好奇與討論，適合深入了解。', reversed:'言語上的衝突或謠言影響關係。' }, work:{ upright:'適合研究、學習新知識，但需注意細節。', reversed:'工作上因粗心或言語不當而引起糾紛。' }, money:{ upright:'對新投資充滿好奇，適合學習理財知識。', reversed:'財務資訊不準確，容易被謠言誤導。' } } },
+            { file: 'Swords12.jpg', name: '寶劍騎士 (Knight of Swords)', meaning: { upright: '衝動、魯莽、快速行動、缺乏規劃。', reversed: '延遲、阻礙、無力、魯莽的行為失敗。' }, summary: { upright:'行動迅速，果斷而充滿衝勁，但缺乏深思熟慮。', reversed:'行動被阻礙或因過於魯莽而導致失敗。' }, advice: { love:{ upright:'關係進展太快或因衝動而爭吵。', reversed:'關係中缺乏行動力或因爭吵而停滯。' }, work:{ upright:'工作執行力強，適合快速解決問題。', reversed:'工作上因過度衝動而犯錯或導致專案延遲。' }, money:{ upright:'投資決策快，適合短期投機。', reversed:'衝動投資導致虧損或延遲。' } } },
+            { file: 'Swords13.jpg', name: '寶劍皇后 (Queen of Swords)', meaning: { upright: '獨立、智慧、誠實、敏銳的判斷力。直言不諱。', reversed: '冷漠、批判、尖刻、刻薄。' }, summary: { upright:'運用你的智慧與清晰的頭腦，做出誠實且敏銳的判斷。', reversed:'小心過於批判或尖酸刻薄，可能傷害他人。' }, advice: { love:{ upright:'關係中需要坦誠與獨立，保持清晰的溝通。', reversed:'關係中缺乏同情心，言語過於傷人。' }, work:{ upright:'適合獨立作業，提出清晰的分析和建議。', reversed:'工作上過於嚴苛，缺乏人情味。' }, money:{ upright:'理財思維清晰，適合專業分析。', reversed: '因過度批判而錯失投資機會。' } } },
+            { file: 'Swords14.jpg', name: '寶劍國王 (King of Swords)', meaning: { upright: '理智、權威、客觀、清晰的思考。邏輯分明。', reversed: '不公正、冷酷、壓迫、濫用權力。' }, summary: { upright:'運用理智與客觀，做出公正且權威的決策。', reversed:'小心過於冷酷或濫用權力，應保持公正。' }, advice: { love:{ upright:'關係需要理性溝通，避免情緒化。', reversed:'關係中可能出現冷漠或過度理性的問題。' }, work:{ upright:'適合法律、學術或需要高度理性的工作。', reversed:'工作上缺乏彈性或過於苛刻。' }, money:{ upright:'理財決策客觀，適合長期規劃。', reversed:'財務決策缺乏人情味或過於嚴苛。' } } },
+            // 錢幣組 (Pentacles) 象徵物質、財富、安全感
+            { file: 'Pentacles01.jpg', name: '錢幣一', meaning: { upright: '新的財務機會、繁榮、安全感、物質上的禮物。', reversed: '錯失機會、財務不穩、貪婪、缺乏規劃。' }, summary: { upright:'新的財務機會或物質上的禮物即將到來，充滿希望。', reversed:'錯過好的賺錢機會，財務狀況不穩。' }, advice: { love:{ upright:'關係帶來安全感，可能有物質上的禮物。', reversed:'關係中過於重視物質，缺乏情感連結。' }, work:{ upright:'新的工作機會或專案帶來收入。', reversed:'工作上缺乏穩定或錯過好的機會。' }, money:{ upright:'新的投資或收入來源，適合儲蓄。', reversed:'財務不穩定，缺乏長遠規劃。' } } },
+            { file: 'Pentacles02.jpg', name: '錢幣二', meaning: { upright: '平衡、彈性、變動、優先順序。在變化中保持平衡。', reversed: '失衡、混亂、忽略責任、無法應對變化。' }, summary: { upright:'需要靈活應對生活中的變化，保持平衡與彈性。', reversed:'生活或財務失去平衡，難以應對突發狀況。' }, advice: { love:{ upright:'在感情與其他生活面向中尋求平衡。', reversed:'關係中分配時間或精力失衡，導致混亂。' }, work:{ upright:'工作任務多變，需靈活應對，調整優先順序。', reversed:'工作上失衡，無法兼顧各項任務。' }, money:{ upright:'資金流動迅速，需在不同投資間取得平衡。', reversed:'財務混亂，無法掌握支出與收入。' } } },
+            { file: 'Pentacles03.jpg', name: '錢幣三', meaning: { upright: '團隊合作、努力獲得認可、技能、學習。', reversed: '缺乏團隊合作、不被認可、技能不足、平庸。' }, summary: { upright:'透過團隊合作與努力，你的技能將獲得認可。', reversed:'缺乏團隊合作或技能不足，導致專案失敗。' }, advice: { love:{ upright:'關係需要共同努力，透過共同興趣增進感情。', reversed:'關係缺乏共同目標，無法一起努力。' }, work:{ upright:'適合團隊專案，展現技能，獲得專業認可。', reversed:'工作上與團隊不合，或技能不被認可。' }, money:{ upright:'透過專業技能獲得報酬，適合與人合夥。', reversed:'缺乏專業技能，難以獲得高收入。' } } },
+            { file: 'Pentacles04.jpg', name: '錢幣四', meaning: { upright: '儲蓄、安全感、佔有慾、保留。緊緊抓住物質。', reversed: '揮霍、失去控制、分享、放下。' }, summary: { upright:'追求財務安全，適合儲蓄，但小心過度佔有。', reversed:'放下對物質的執著，開始學會分享與放手。' }, advice: { love:{ upright:'關係中尋求安全感，但小心佔有慾過強。', reversed:'願意分享資源，改善關係中的物質觀念。' }, work:{ upright:'工作上追求穩定，適合保守型專案。', reversed:'工作上願意分享權力或資源。' }, money:{ upright:'適合儲蓄與保守投資，避免風險。', reversed:'避免因揮霍而導致財務失控。' } } },
+            { file: 'Pentacles05.jpg', name: '錢幣五', meaning: { upright: '貧困、失落、孤立、缺乏安全感。感覺被遺棄。', reversed: '恢復、找到幫助、改善貧困、尋求支持。' }, summary: { upright:'今日可能感到缺乏或孤立，但幫助就在身邊。', reversed:'走出困境，找到資源與支持，情況好轉。' }, advice: { love:{ upright:'關係中感到被冷落或缺乏情感支持。', reversed:'關係困境解除，獲得伴侶的理解與支持。' }, work:{ upright:'工作上缺乏資源或支持，感到無助。', reversed:'工作上獲得幫助，解決資源短缺問題。' }, money:{ upright:'財務困難，感到匱乏與無助。', reversed:'財務困境解除，找到新的收入來源。' } } },
+            { file: 'Pentacles06.jpg', name: '錢幣六', meaning: { upright: '給予與接受、慈善、慷慨、公平分配。', reversed: '不公平、債務、自私、不平等的施予。' }, summary: { upright:'今日宜展現慷慨，幫助他人，保持施與受的平衡。', reversed:'小心不公平的分配或資源分配不均。' }, advice: { love:{ upright:'關係中互相付出，平衡施與受。', reversed:'關係中付出與回報不平等，需調整。' }, work:{ upright:'工作上資源分配公平，適合慈善或募資。', reversed:'工作資源分配不均，導致不滿。' }, money:{ upright:'適合捐贈或借貸，保持財務的流動。', reversed:'小心借貸問題或不公平的財務交易。' } } },
+            { file: 'Pentacles07.jpg', name: '錢幣七', meaning: { upright: '評估、等待成果、耐心、檢視長期投資。', reversed: '不耐煩、缺乏遠見、過早放棄、投資失敗。' }, summary: { upright:'需要耐心等待成果，評估長期投入的價值。', reversed:'過早放棄努力或投資，缺乏長遠眼光。' }, advice: { love:{ upright:'關係需要時間成長，耐心等待開花結果。', reversed:'對關係缺乏耐心，過早放棄。' }, work:{ upright:'專案需要時間發酵，適合評估長期效益。', reversed:'工作上缺乏長遠規劃，過早放棄努力。' }, money:{ upright:'適合長期投資，耐心等待回報。', reversed:'因不耐煩而錯過投資回報或過早賣出。' } } },
+            { file: 'Pentacles08.jpg', name: '錢幣八', meaning: { upright: '努力工作、專注、精進技能、學徒。', reversed: '完美主義、缺乏專注、平庸、過度投入。' }, summary: { upright:'今日宜專注於工作或學習，精進你的技能。', reversed:'避免過度投入而忽略生活，或因完美主義而停滯。' }, advice: { love:{ upright:'關係需要共同努力經營，透過學習成長。', reversed:'因工作過度投入而忽略感情。' }, work:{ upright:'適合精進專業技能，追求卓越，獲得回報。', reversed:'工作上缺乏專注，或因過度投入而疲憊。' }, money:{ upright:'透過專業技能獲得穩定收入，適合學習投資。', reversed:'因過度專注細節而錯失大局。' } } },
+            { file: 'Pentacles09.jpg', name: '錢幣九', meaning: { upright: '優雅、獨立、富裕、自我價值。享受成果。', reversed: '依賴、孤立、損失、不安全感。' }, summary: { upright:'享受獨立與富裕的生活，欣賞自己努力的成果。', reversed:'雖然富裕，但內心缺乏安全感或過於孤立。' }, advice: { love:{ upright:'關係建立在獨立與互相尊重上，享受優雅生活。', reversed:'關係中過度依賴或感到孤立。' }, work:{ upright:'工作上取得優異成果，享受獨立作業。', reversed:'工作上因過於獨立而缺乏合作。' }, money:{ upright:'財務獨立，適合享受高質感生活。', reversed:'財務不安全感，擔心失去現有財富。' } } },
+            { file: 'Pentacles10.jpg', name: '錢幣十', meaning: { upright: '遺產、家族事務、財富的累積、穩定。', reversed: '家庭紛爭、失去繼承權、不穩定、財務風險。' }, summary: { upright:'家庭財富穩固，適合處理家族事務或不動產。', reversed:'家族或家庭財務出現紛爭或不穩定。' }, advice: { love:{ upright:'關係穩定，獲得家庭祝福，適合談論未來。', reversed:'關係因家庭或財務問題而產生紛爭。' }, work:{ upright:'家族事業或穩固的工作環境，適合長期發展。', reversed:'工作環境或事業出現不穩定或爭議。' }, money:{ upright:'有繼承或家族資金支持，財務穩定。', reversed:'家族財務出現爭議或損失。' } } },
+            { file: 'Pentacles11.jpg', name: '錢幣侍者 (Page of Pentacles)', meaning: { upright: '新的學習機會、專注、實用主義、好消息。', reversed: '缺乏學習動力、壞消息、魯莽、浪費。' }, summary: { upright:'關於財務或物質的好消息，適合學習新的實用技能。', reversed:'缺乏學習動力或收到與金錢有關的壞消息。' }, advice: { love:{ upright:'關係帶來安全感，適合務實地規劃未來。', reversed:'對關係不切實際或缺乏耐心。' }, work:{ upright:'適合學習新技能或開始務實的專案。', reversed:'工作上缺乏實用性或不切實際。' }, money:{ upright:'有新的賺錢計畫或學習理財的機會。', reversed:'因魯莽或不切實際的計畫而導致財務損失。' } } },
+            { file: 'Pentacles12.jpg', name: '錢幣騎士 (Knight of Pentacles)', meaning: { upright: '勤奮、耐心、可靠、緩慢但穩定的進展。', reversed: '懶散、停滯、不負責任、缺乏動力。' }, summary: { upright:'雖然進展緩慢，但務實且可靠，適合穩紮穩打。', reversed:'懶散或缺乏動力，導致專案停滯不前。' }, advice: { love:{ upright:'關係穩定，伴侶可靠，適合長遠發展。', reversed:'關係進展太慢或缺乏浪漫。' }, work:{ upright:'工作勤奮，適合需要耐心的長期專案。', reversed:'工作上缺乏動力或不負責任。' }, money:{ upright:'理財保守，適合穩定的長期投資。', reversed:'理財懶散，錯失機會或導致虧損。' } } },
+            { file: 'Pentacles13.jpg', name: '錢幣皇后 (Queen of Pentacles)', meaning: { upright: '豐饒、實用、照顧、安全感。穩定的女性。', reversed: '不安全感、嫉妒、過度奢侈、疏忽家庭。' }, summary: { upright:'展現務實與照顧的一面，創造安全且舒適的環境。', reversed:'小心因過度奢侈或缺乏安全感而影響生活。' }, advice: { love:{ upright:'關係帶來安全感與舒適，適合居家生活。', reversed:'因過度依賴物質或疏忽家庭而影響關係。' }, work:{ upright:'適合居家工作、餐飲或與物質相關的行業。', reversed:'工作上過度重視物質，缺乏靈活。' }, money:{ upright:'理財穩健，透過務實的投資獲得財富。', reversed:'因過度奢侈或缺乏安全感而亂花錢。' } } },
+            { file: 'Pentacles14.jpg', name: '錢幣國王 (King of Pentacles)', meaning: { upright: '商業成功、財富、穩定、可靠。務實的領導者。', reversed: '腐敗、貪婪、失敗、過於保守。' }, summary: { upright:'商業成功，財富穩定，運用務實的領導力達成目標。', reversed:'小心過於貪婪或保守，阻礙了新的發展。' }, advice: { love:{ upright:'關係穩定且富裕，伴侶可靠。', reversed:'關係中過於務實或缺乏浪漫。' }, work:{ upright:'適合經營管理或金融業，專業且可靠。', reversed:'工作上過於保守或貪婪，缺乏彈性。' }, money:{ upright:'財務狀況極佳，適合長期大型投資。', reversed:'因過於保守或貪婪而錯失良機。' } } },
+        ];
+        
+        // --- JavaScript 函式區 ---
+
+        const cardSlot = document.getElementById('cardSlot');
+        const viewer = document.getElementById('viewer');
+        const bigImg = document.getElementById('bigImg');
+        const cardName = document.getElementById('cardName');
+        const meaning = document.getElementById('meaning');
+        const adviceSummary = document.getElementById('advice-summary');
+        const adviceLove = document.getElementById('advice-love');
+        const adviceWork = document.getElementById('advice-work');
+        const adviceMoney = document.getElementById('advice-money');
+        const reshuffleButton = document.getElementById('reshuffle');
+
+        let drawDeck = []; // 實際用於抽牌的牌組
+        let drawnCard = null; // 儲存抽出的那張牌
+        let drawnCardIndex = -1; // 儲存抽出的牌在 deck 中的索引
+
+        /**
+         * 初始化牌組，將 78 張牌混入並準備好抽牌。
+         */
+        function initializeDeck() {
+            // 複製牌組並隨機排序（洗牌）
+            drawDeck = [...deck].sort(() => Math.random() - 0.5);
+            hasDrawn = false;
+            drawnCard = null;
+            drawnCardIndex = -1;
+
+            // 重設卡槽狀態 
+            cardSlot.classList.remove('card-slot-locked');
+
+            // 重新顯示所有卡背
+            document.querySelectorAll('.card').forEach(card => {
+                card.classList.remove('is-flipped', 'is-reversed');
+                // *** 修正點：移除內聯樣式或確保 opacity 為 1 ***
+                card.style.opacity = ''; // 清除內聯的 opacity 
+                card.style.pointerEvents = 'auto'; // 重新允許點擊
+                const img = card.querySelector('.card-front img');
+                if (img) img.remove(); // 移除舊的牌面圖
+            });
+
+            // 隱藏結果區域
+            viewer.style.display = 'none';
+        }
+
+        /**
+         * 處理點擊卡牌事件。
+         */
+        function handleCardClick(event) {
+            if (hasDrawn) return; 
+
+            const clickedCard = event.currentTarget;
+
+            // 1. 決定牌是正位還是逆位
+            const isReversed = Math.random() < 0.5; // 50% 逆位
+
+            // 2. 隨機選一張牌
+            drawnCardIndex = Math.floor(Math.random() * drawDeck.length);
+            drawnCard = drawDeck[drawnCardIndex];
+
+            // 3. 執行翻牌動畫與顯示
+            clickedCard.classList.add('is-flipped');
+            if (isReversed) {
+                clickedCard.classList.add('is-reversed');
+            }
+
+            // 在卡背上顯示牌面
+            const img = document.createElement('img');
+            img.src = `./images/${drawnCard.file}`;
+            img.alt = drawnCard.name;
+            if (isReversed) {
+                img.classList.add('is-reversed');
+            }
+            clickedCard.querySelector('.card-front').appendChild(img);
+            
+            // 4. 設定已抽牌狀態並鎖定其他牌 (觸發淡化效果)
+            hasDrawn = true;
+            cardSlot.classList.add('card-slot-locked');
+
+            // 5. 延遲顯示結果文字，給翻牌動畫時間
+            setTimeout(() => {
+                displayResult(drawnCard, isReversed);
+            }, 600); // 延遲 600ms，與 CSS 翻牌動畫時間一致
+        }
+
+        /**
+         * 顯示抽牌結果的內容。
+         */
+        function displayResult(card, isReversed) {
+            const position = isReversed ? '逆位' : '正位';
+            const meaningText = card.meaning[isReversed ? 'reversed' : 'upright'];
+            const summaryText = card.summary[isReversed ? 'reversed' : 'upright'];
+            const advice = card.advice;
+            
+            // 寫入結果區
+            cardName.textContent = `${card.name} (${position})`;
+            meaning.textContent = meaningText;
+            adviceSummary.textContent = summaryText;
+            
+            // 處理建議項目
+            adviceLove.textContent = advice.love[isReversed ? 'reversed' : 'upright'];
+            adviceWork.textContent = advice.work[isReversed ? 'reversed' : 'upright'];
+            adviceMoney.textContent = advice.money[isReversed ? 'reversed' : 'upright'];
+
+            // 顯示結果區域
+            viewer.style.display = 'flex';
+
+            // 設定大圖
+            bigImg.src = `./images/${card.file}`;
+            bigImg.alt = card.name;
+            if (isReversed) {
+                bigImg.classList.add('is-reversed');
+            } else {
+                bigImg.classList.remove('is-reversed');
+            }
+        }
+
+        // --- 事件綁定 ---
+
+        // 綁定所有卡牌的點擊事件
+        document.querySelectorAll('.card[data-draw]').forEach(card => {
+            card.addEventListener('click', handleCardClick);
+        });
+
+        // 綁定重新洗牌按鈕事件
+        reshuffleButton.addEventListener('click', initializeDeck);
+
+        // 頁面加載時先初始化牌組
+        initializeDeck();
+
+    </script>
+</body>
+</html>
